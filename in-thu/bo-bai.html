@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Giang Hồ Chém Gió: bộ bài in thử</title>
+<style>
+@font-face{font-family:Dela;src:url(fonts/DelaGothicOne-Regular.ttf)}
+@font-face{font-family:BeVN;src:url(fonts/BeVietnamPro-Regular.ttf)}
+@font-face{font-family:BeVN;font-weight:700;src:url(fonts/BeVietnamPro-Bold.ttf)}
+@font-face{font-family:BeVN;font-style:italic;src:url(fonts/BeVietnamPro-Italic.ttf)}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0}
+body{font-family:BeVN,sans-serif;color:#1d1a26;background:#8a8478;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.trang{width:210mm;height:297mm;background:#fff;padding:16.5mm 10.5mm;display:grid;grid-template:repeat(3,88mm)/repeat(3,63mm);break-after:page;margin:0 auto 6mm}
+.trang:last-child{break-after:auto}
+@media print{body{background:#fff}.trang{margin:0}}
+.la{width:63mm;height:88mm;outline:.15mm dashed #bbb;padding:3mm;position:relative}
+.trong{height:100%;border:.9mm solid #1d1a26;border-radius:3mm;background:#f3e6c8;overflow:hidden;display:flex;flex-direction:column}
+.ten{background:var(--mau);color:var(--chu,#fff);font:4.7mm/1.4 Dela;text-align:center;height:17mm;padding:0 1.5mm;word-spacing:.14em;display:grid;place-items:center;border-bottom:.9mm solid #1d1a26;text-wrap:balance}
+.hinh{height:36mm;border-bottom:.6mm solid #1d1a26;overflow:hidden}
+.hinh img{width:100%;height:100%;object-fit:cover;display:block}
+.luat{flex:1;display:grid;place-items:center;padding:0 3.5mm;font-size:3.35mm;line-height:1.4;text-align:center;font-weight:700;text-wrap:balance}
+.vui{padding:0 3.5mm 2.6mm;font-size:2.75mm;line-height:1.4;font-style:italic;text-align:center;text-wrap:balance}
+.tom .trong{padding:3.5mm;font-size:2.8mm;line-height:1.36;background:#fff}
+.tom h2{font:4.2mm/1.4 Dela;word-spacing:.14em;margin-bottom:1mm}
+.tom p{margin-bottom:1.3mm}
+.lung .trong{padding:0}
+.lung img{width:100%;height:100%;object-fit:cover;display:block}
+</style></head><body><script>
+const S='#c8352b',N='#e9a52b',L='#3f7f5c',B='#2f5d8a';
+const C=[
+ [4,'Tẩu Hỏa Nhập Ma','no','#1d1a26','Không có Hộ\u00a0Tâm\u00a0Đan thì nổ, rời bàn.','“Khoan… trang này in ngược.”'],
+ [6,'Hộ Tâm Đan','dan',L,'Thoát một lần nổ. Bí mật nhét Tẩu Hỏa Nhập Ma lại vào bí kíp.','Vị như kẹo gừng. Thật ra là kẹo gừng.'],
+ [5,'Chuồn Chuồn Đạp Nước','chuon',B,'Kết thúc lượt ngay, không phải luyện.','Không phải bỏ chạy. Là rút lui có dáng.'],
+ [4,'Mời Huynh Luyện Trước','moi',S,'Không phải luyện. Người kế đi 2 lượt.','Lễ nghĩa giang hồ, không thể thiếu.'],
+ [5,'Liếc Trộm Thiên Cơ','liec',B,'Xem 3 trang trên cùng, trả lại đúng thứ tự.','Ta chỉ đang nhìn ngắm phong cảnh.'],
+ [3,'Cuồng Phong Lật Sách','lat',L,'Trộn bí kíp.','Ai mở cửa sổ đấy?'],
+ [5,'Tay Nhanh Hơn Não','tay',S,'Rút ngẫu nhiên 1 lá trên tay một người.','Lấy xong mới nghĩ xem lấy để làm gì.'],
+];
+const D=['Kiếm này từng chém đứt… sự chú ý.','Tuyệt kỹ gia truyền, truyền nhầm nhà.','Học qua thư, thất lạc phần giữa.','Uy lực vô song, nếu đối thủ đứng yên.','Chỉ hiệu nghiệm khi không ai nhìn.','Sư phụ bảo chiêu này để dành. Để dành mãi.','Luyện ba năm, quên trong ba khắc.','Nhìn ngầu là được.','Đối thủ cười đến kiệt sức.','Bí truyền, vì không ai muốn học.'];
+const e=(c,h)=>`<div class="la ${c}">${h}</div>`;
+const la=([,t,h,m,l,v])=>e('',`<div class="trong" style="--mau:${m}${m===N?';--chu:#1d1a26':''}"><div class="ten">${t}</div><div class="hinh"><img src="tranh/${h}.jpg" alt=""></div><div class="luat">${l}</div><div class="vui">${v}</div></div>`);
+const T=e('tom',`<div class="trong"><h2>Đến lượt bạn</h2><p><b>1. Ra chiêu</b> tùy ý: đặt úp một lá bất kỳ, hô tên một chiêu, chờ đếm ba.</p><p><b>2. Luyện:</b> rút một trang, hết lượt.</p><h2>Bóc phốt!</h2><p><b>Lá dỏm:</b> người ra chiêu luyện phạt ngay, chiêu hỏng.</p><p><b>Lá thật:</b> người bóc luyện phạt ngay, chiêu vẫn có tác dụng.</p><h2>Năm chiêu để hô</h2><p>Chuồn Chuồn Đạp Nước (5)<br>Mời Huynh Luyện Trước (4)<br>Liếc Trộm Thiên Cơ (5)<br>Cuồng Phong Lật Sách (3)<br>Tay Nhanh Hơn Não (5)</p></div>`);
+const bo=[...C.flatMap(c=>Array(c[0]).fill(la(c))),...D.map(v=>la([1,'Chiêu Dỏm','dom',N,'Không làm được gì. Chỉ để chém gió.',v]))];
+if(bo.length!==42)throw Error('Bộ bài phải có 42 lá, đang có '+bo.length);
+const tat=[...bo,T,T,T];
+const lung=e('lung',`<div class="trong"><img src="tranh/lung.jpg" alt=""></div>`);
+let h='';for(let i=0;i<45;i+=9)h+=`<section class="trang">${tat.slice(i,i+9).join('')}</section>`;
+document.body.insertAdjacentHTML('beforeend',h+`<section class="trang">${lung.repeat(9)}</section>`);
+</script></body></html>

@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "giang-ho-chem-gio",
+  "main": "src/may-chu/cloudflare.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Bản web dựng bằng `pnpm build:cloudflare`. Đường nào không trùng tệp (/ws, /ds-ban) thì mới vào mã máy chủ.
+  "assets": { "directory": "./dist-cloudflare" },
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "BAN", "class_name": "Ban" }, { "name": "SANH", "class_name": "Sanh" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ban"] }, { "tag": "v2", "new_sqlite_classes": ["Sanh"] }],
+  // Mỗi địa chỉ mạng được nối 60 lần mỗi phút; cả nhóm chung một Wi-Fi vẫn dư.
+  // Danh sách bàn đếm riêng, vì trang chủ hỏi lại vài giây một lần.
+  "ratelimits": [
+    { "name": "HAN_CHE", "namespace_id": "5180", "simple": { "limit": 60, "period": 60 } },
+    { "name": "HAN_CHE_XEM", "namespace_id": "5181", "simple": { "limit": 200, "period": 60 } }
+  ],
+  // Biến WEB (trang web ở nơi khác được nối vào) khai trên trang quản trị Cloudflare, nên đẩy bản mới phải giữ nguyên nó.
+  "keep_vars": true
+}
