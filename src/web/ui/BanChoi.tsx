@@ -196,7 +196,7 @@ function HoChieu({ la, van, ten, xong }: { la: La; van: VanNhin; ten: (id: strin
         <>
           <p>Lấy bài của ai?</p>
           <div className="ds-chieu">{moi.map((n) => <button key={n.id} className="nut" onClick={() => ra('tay', n.id)}><span>{may.has(n.id) && <DauMay />}{ten(n.id)}</span> <small>{n.soLa} lá</small></button>)}</div>
-          <button className="chu-nut" onClick={() => datTay(false)}>Chọn chiêu khác</button>
+          <button className="chu-nut" data-lui onClick={() => datTay(false)}>Chọn chiêu khác</button>
         </>
       ) : (
         <>
@@ -209,7 +209,7 @@ function HoChieu({ la, van, ten, xong }: { la: La; van: VanNhin; ten: (id: strin
               </button>
             ))}
           </div>
-          <button className="chu-nut" onClick={xong}>Thôi, để lại</button>
+          <button className="chu-nut" data-lui onClick={xong}>Thôi, để lại</button>
         </>
       )}
     </div>
@@ -268,9 +268,9 @@ function BiKip({ so, duoc, vuaRut }: { so: number; duoc: boolean; vuaRut: boolea
         datNhac(true);
       }}
       onPointerCancel={buong}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); luyen(); } }}>
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (nhac) luyen(); else datNhac(true); } }}>
       <span className="chong"><i /><i /><i /><MatSau /></span>
-      <span className="bk-chu">{keo === 'du' ? <b>Thả ra để luyện</b> : nhac ? <b>Chạm lần nữa để luyện</b> : <><b>Luyện</b> <small>còn {so} trang</small></>}</span>
+      <span className="bk-chu">{keo === 'du' ? <b>Thả ra để luyện</b> : nhac ? <b>Bấm lần nữa để luyện</b> : <><b>Luyện</b> <small>còn {so} trang</small></>}</span>
     </button>
   );
 }
@@ -297,7 +297,7 @@ function ChoBoc({ van, mo, han, ten, vang }: { van: VanNhin; mo: boolean; han: n
       {!cuaToi && song && (
         <div className="nut-boc">
           <button className="nut boc" disabled={!mo || bam || daBo} onClick={() => { if (!gui({ t: 'hd', hd: { k: 'boc' } })) return; datBam(true); rung([20, 30, 60]); }}>Bóc phốt!</button>
-          <button className="nut" disabled={!mo || bam || daBo} onClick={() => datBam(gui({ t: 'hd', hd: { k: 'bo_qua' } }))}>{daBo ? 'Đã tin' : 'Ta tin'}</button>
+          <button className="nut" data-uu-tien disabled={!mo || bam || daBo} onClick={() => datBam(gui({ t: 'hd', hd: { k: 'bo_qua' } }))}>{daBo ? 'Đã tin' : 'Ta tin'}</button>
         </div>
       )}
       {mo && (cuaToi || daBo || !song) && conCho > 0 && <p className="nin-tho">{cuaToi && 'Giữ mặt tỉnh bơ… '}Còn {conCho} người chưa lên tiếng</p>}
@@ -367,7 +367,7 @@ function LayBai({ sk, toi, ten }: { sk: Extract<SuKien, { k: 'lay' }>; toi: stri
   );
 }
 
-function CanhChet({ sk, ten }: { sk: Extract<SuKien, { k: 'chet' }>; ten: (id: string) => string }) {
+export function CanhChet({ sk, ten }: { sk: Extract<SuKien, { k: 'chet' }>; ten: (id: string) => string }) {
   const tt = KIEU_CHET_TT[sk.kieu];
   const { phong, toi } = useKho();
   const can = phong!.thanhVien.filter((t) => !t.may && t.ketNoi).length;
@@ -388,7 +388,7 @@ function Liec({ la, dong }: { la: La[]; dong: () => void }) {
     <div className="liec the-giay" role="dialog" aria-label="Ba trang trên cùng">
       <p>Các trang trên cùng. Trang 1 sẽ bị luyện trước</p>
       <ol>{la.map((l, i) => <li key={l.id}><b>{i + 1}</b><MatTruoc loai={l.loai} /></li>)}</ol>
-      <button className="nut" onClick={dong}>Nhớ rồi</button>
+      <button className="nut" data-uu-tien data-lui onClick={dong}>Nhớ rồi</button>
     </div>
   );
 }

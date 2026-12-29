@@ -50,7 +50,7 @@ export function ketNoi(day: DuongDay, so: SoPhong): { nhan(chu: string): void; d
       try {
         if (o) {
           if (m.t === 'ho_so') m.hoSo = docHoSo(m.hoSo);
-          if (m.t === 'hd' && (typeof m.hd !== 'object' || m.hd === null)) return;
+          if ((m.t === 'hd' || m.t === 'tro') && (typeof m.hd !== 'object' || m.hd === null)) return;
           const { phong: p, id } = o;
           if (m.t === 'roi') o = null;
           p.nhan(id, m);

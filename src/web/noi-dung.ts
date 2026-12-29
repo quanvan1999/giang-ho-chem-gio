@@ -1,5 +1,10 @@
 /** Toàn bộ lời văn của game. Tạo mới cho dự án này. */
-import { CHO_BOC_MS } from '../luat/nhip.ts';
+import type { CheDo } from '../luat/giao-thuc.ts';
+import { SO_XUC } from '../luat/lac-chen.ts';
+import { GIA, HIEP_TOI_DA, KHI_TOI_DA, SINH_DAU } from '../luat/loi-dai.ts';
+import { DIEM, SO_VONG, type Huong } from '../luat/luan-luu.ts';
+import { CHO_BOC_MS, CHON_MS, DAI_CHON_MS } from '../luat/nhip.ts';
+import { DIEM_GIAN, SO_HIEP, SO_LAN_TA } from '../luat/noi-gian.ts';
 import type { Chieu, KieuChet, LoaiLa, Gioi, Phai, ThongKe } from '../luat/kieu.ts';
 
 export const LA: Record<LoaiLa, { ten: string; ngan: string; luat: string; gon: string; mau: string }> = {
@@ -107,6 +112,54 @@ export const MOT_VAN: readonly { tua: string; loi: string }[] = [
   { tua: 'Còn một người thì xong ván', loi: 'Bí kíp càng mỏng càng dễ trúng trang sai, nên về cuối ai cũng phải chém gió. Người còn ngồi là thắng.' },
 ];
 
+export const HUONG_TT: Record<Huong, { ten: string; gon: string; ho: string }> = {
+  trai: { ten: 'Góc trái', gon: 'trái', ho: 'Ta sút góc trái!' },
+  giua: { ten: 'Chính giữa', gon: 'giữa', ho: 'Ta sút chính giữa!' },
+  phai: { ten: 'Góc phải', gon: 'phải', ho: 'Ta sút góc phải!' },
+};
+export const TEN_MAT = ['', 'nhất', 'nhị', 'tam', 'tứ', 'ngũ', 'lục'] as const;
+
+/** Tên trò cho nút chọn trò, trang chủ, cẩm nang. `luat` của đánh bài nằm riêng ở LUAT_BUOC và MOT_VAN. */
+export const TRO_TT: Record<CheDo, { ten: string; gon: string; mo: string; bao: string; lai: string; luat: readonly { tua: string; loi: string }[] }> = {
+  bai: { ten: 'Bí Kíp Dỏm', gon: 'đánh bài', mo: 'Úp một lá, hô một chiêu. Rút trúng trang sai là nổ.', bao: '10–15 phút', lai: 'Ván nữa', luat: [] },
+  chen: {
+    ten: 'Lắc Chén Nói Dóc', gon: 'lắc chén', mo: 'Xúc xắc giấu dưới chén. Hô cao dần tới khi có người bóc phốt.', bao: '5–10 phút', lai: 'Lắc lại',
+    luat: [
+      { tua: `Mỗi người ${SO_XUC} viên úp dưới chén`, loi: 'Chỉ mình bạn thấy xúc xắc của mình.' },
+      { tua: 'Lần lượt hô cho cả bàn', loi: 'Ví dụ “cả bàn có ít nhất 4 con ngũ”. Người sau phải hô nhiều con hơn, hoặc cùng số con mà mặt lớn hơn.' },
+      { tua: 'Nghi xạo thì bóc phốt', loi: 'Cả bàn lật chén đếm. Có đủ số đã hô thì người bóc mất 1 viên, thiếu thì người hô mất 1 viên.' },
+      { tua: 'Hết xúc xắc là rời bàn', loi: 'Người cuối cùng còn xúc xắc thì thắng.' },
+    ],
+  },
+  gian: {
+    ten: 'Nội Gián Trà Quán', gon: 'nội gián', mo: 'Ai cũng có một từ bí mật, có một người bị phát từ khác.', bao: '7–10 phút', lai: 'Chơi lại',
+    luat: [
+      { tua: 'Mỗi người nhận một từ bí mật', loi: 'Cả bàn chung một từ, riêng nội gián nhận từ hơi khác. Không ai được báo mình là nội gián, kể cả nội gián.' },
+      { tua: `Lần lượt tả từ của mình, mỗi người ${SO_LAN_TA} câu`, loi: 'Tả mập mờ thôi: rõ quá thì nội gián biết đường nói theo, lạ quá thì bạn bị nghi.' },
+      { tua: 'Bầu kín xem ai là nội gián', loi: `Bầu trúng được +${DIEM_GIAN.bauTrung}. Nội gián không bị đuổi thì được +${DIEM_GIAN.thoat}.` },
+      { tua: 'Bị đuổi vẫn còn một cơ hội', loi: `Nội gián đoán đúng từ của cả bàn thì gỡ được +${DIEM_GIAN.doanTrung}. Chơi ${SO_HIEP} hiệp, nhiều điểm nhất thì thắng.` },
+    ],
+  },
+  dai: {
+    ten: 'Lôi Đài Tỷ Võ', gon: 'lôi đài', mo: 'Chọn chiêu kín, ra đòn cùng lúc. Đọc trúng ý nhau thì sống.', bao: '3–5 phút', lai: 'Đấu lại',
+    luat: [
+      { tua: `Mỗi người ${SINH_DAU} máu và 1 khí`, loi: `Mỗi hiệp có ${DAI_CHON_MS / 1000} giây để chọn kín một chiêu, rồi tất cả ra đòn cùng lúc.` },
+      { tua: 'Vận công hoặc đỡ', loi: `Vận công được +1 khí, giữ nhiều nhất ${KHI_TOI_DA}, nhưng hở sườn. Đỡ thì chặn mọi cú đánh, mỗi cú chặn được +1 khí. Không đỡ được hai hiệp liền.` },
+      { tua: 'Đánh hoặc tung tuyệt chiêu', loi: `Đánh tốn ${GIA.danh} khí, đối thủ mất 1 máu. Tuyệt chiêu tốn ${GIA.tuyet} khí, mất 2 máu, có đỡ vẫn mất 1. Hai người đánh trúng nhau thì huề.` },
+      { tua: 'Người cuối cùng còn đứng thì thắng', loi: `Hết ${HIEP_TOI_DA} hiệp thì ai còn nhiều máu nhất thắng.` },
+    ],
+  },
+  bong: {
+    ten: 'Luân Lưu Chém Gió', gon: 'đá bóng', mo: 'Hô một hướng, sút một nẻo. Thủ môn tin hay không tùy.', bao: '5–8 phút', lai: 'Đá lại',
+    luat: [
+      { tua: 'Người sút hô một hướng', loi: 'Trái, giữa hay phải. Hô thật hay xạo đều được.' },
+      { tua: `Cả sân chọn kín trong ${CHON_MS / 1000} giây`, loi: 'Người sút chọn hướng sút thật, người bắt chọn hướng bay, khán giả đoán lời hô thật hay xạo.' },
+      { tua: 'Cùng lộ ra một lúc', loi: `Bay trúng hướng là bắt được, +${DIEM.bat}. Ghi bàn +${DIEM.vao}, ghi bàn đúng hướng đã hô +${DIEM.vaoThat}. Khán giả đoán trúng +${DIEM.doan}.` },
+      { tua: `Mỗi người sút ${SO_VONG} quả`, loi: 'Ai cũng bắt chừng ấy quả. Nhiều điểm nhất thì thắng.' },
+    ],
+  },
+};
+
 /** Phong danh cuối ván: mỗi người một danh hiệu, ưu tiên thành tích nổi bật nhất. */
 export function phongDanh(tk: Record<string, ThongKe>, thang: string): Record<string, { ten: string; vi: string }> {
   const kq: Record<string, { ten: string; vi: string }> = { [thang]: { ten: 'Võ lâm minh chủ', vi: 'Ngồi được đến cuối' } };
@@ -127,6 +180,10 @@ export function phongDanh(tk: Record<string, ThongKe>, thang: string): Record<st
 
 /** Câu bấm là nói, vì giữa ván không ai kịp gõ. */
 export const CAU_NHANH = {
-  choi: ['Hàng thật đó', 'Xạo!', 'Bóc đi, ta thách', 'Tha cho ta lần này', 'Nhìn mặt là biết', 'Lẹ lên, nguội trà'],
+  bai: ['Hàng thật đó', 'Xạo!', 'Bóc đi, ta thách', 'Tha cho ta lần này', 'Nhìn mặt là biết', 'Lẹ lên, nguội trà'],
+  bong: ['Ta nói thật đó', 'Xạo!', 'Bên trái, tin ta đi', 'Thủ môn ngủ gật kìa', 'May thôi', 'Sút lẹ, nguội trà'],
+  chen: ['Có thật mà', 'Xạo!', 'Bóc đi, ta thách', 'Chén ta toàn lục', 'Đếm lại coi', 'Lẹ lên, nguội trà'],
+  gian: ['Ta không phải nội gián', 'Tả gì lạ vậy?', 'Nghi huynh lắm', 'Bầu người kia đi', 'Khó tả thật', 'Lẹ lên, nguội trà'],
+  dai: ['Ta đánh huynh đó', 'Ta chỉ vận công thôi', 'Liên minh không?', 'Đánh người kia đi', 'Đau đó nha', 'Chờ đó!'],
   nghi: ['Khai trận đi', 'Đợi ta tí', 'Rủ thêm người đi', 'Ta tới để thua', 'Làm ván nữa', 'Lẹ lên, nguội trà'],
 };

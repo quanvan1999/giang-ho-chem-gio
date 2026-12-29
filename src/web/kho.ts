@@ -1,6 +1,6 @@
 /** Kết nối máy chủ, giữ trạng thái, và phát sự kiện theo đúng nhịp. */
 import { useSyncExternalStore } from 'react';
-import { docHoSo, type BanMo, type HoSo, type LenMayChu, type PhongNhin, type XuongWeb } from '../luat/giao-thuc.ts';
+import { docHoSo, type BanMo, type HoSo, type LenMayChu, type PhongNhin, type TroNhin, type XuongWeb } from '../luat/giao-thuc.ts';
 import type { Phai, SuKien, VanNhin } from '../luat/kieu.ts';
 import { thoiLuong } from '../luat/nhip.ts';
 import { tieng } from './am-thanh.ts';
@@ -24,6 +24,8 @@ export interface TrangThai {
   toi: string;
   phong: PhongNhin | null;
   van: VanNhin | null;
+  /** Trận của trò khác, khi bàn không đánh bài. */
+  tran: TroNhin | null;
   /** Mốc theo performance.now(). */
   hanDen: number | null;
   khoaDen: number;
@@ -39,7 +41,7 @@ export interface TrangThai {
 }
 type CapNhat = Extract<XuongWeb, { t: 'cap_nhat' }>;
 
-let tt: TrangThai = { noi: 'nghi', toi: '', phong: null, van: null, hanDen: null, khoaDen: 0, canh: null, loi: null, chat: [], khong3D: false, daTai: 0, khoangCho: { tren: 0, duoi: 0 } };
+let tt: TrangThai = { noi: 'nghi', toi: '', phong: null, van: null, tran: null, hanDen: null, khoaDen: 0, canh: null, loi: null, chat: [], khong3D: false, daTai: 0, khoangCho: { tren: 0, duoi: 0 } };
 const nghe = new Set<() => void>();
 const ngheCanh = new Set<(sk: SuKien, tt: TrangThai) => void>();
 export const lay = () => tt;
@@ -178,7 +180,7 @@ export function roiBan(): void {
   w?.close();
   boDien();
   history.replaceState(null, '', GOC);
-  dat({ noi: 'nghi', phong: null, van: null, canh: null, hanDen: null, khoaDen: 0, loi: null, chat: [] });
+  dat({ noi: 'nghi', phong: null, van: null, tran: null, canh: null, hanDen: null, khoaDen: 0, loi: null, chat: [] });
 }
 
 let henLoi: number | undefined;
@@ -205,7 +207,7 @@ function nhan(m: XuongWeb): void {
       w?.close();
       boDien();
       history.replaceState(null, '', GOC);
-      dat({ noi: 'nghi', phong: null, van: null, canh: null, hanDen: null, khoaDen: 0, chat: [] });
+      dat({ noi: 'nghi', phong: null, van: null, tran: null, canh: null, hanDen: null, khoaDen: 0, chat: [] });
     }
     return baoLoi(m.loi);
   }
@@ -222,7 +224,7 @@ function nhan(m: XuongWeb): void {
   const khoaDen = nay + m.khoaMs;
   const hanDen = m.hanMs === null ? null : nay + m.hanMs;
   // Danh tính mới chỉ có hiệu lực cùng danh sách người có mình trong đó.
-  if (toiMoi !== tt.toi) dat({ toi: toiMoi, phong: m.phong, van: m.van, canh: null, hanDen, khoaDen });
+  if (toiMoi !== tt.toi) dat({ toi: toiMoi, phong: m.phong, van: m.van, tran: m.tran, canh: null, hanDen, khoaDen });
   if (m.suKien.length === 0) {
     // Máy chủ đã mở khóa mà máy này còn đang diễn: bỏ hết phần dở, nhảy tới trạng thái mới nhất.
     if (m.khoaMs === 0 && dangDien) {
@@ -232,7 +234,7 @@ function nhan(m: XuongWeb): void {
     }
     // Không có gì để diễn: chỉ cập nhật ngay nếu không cắt ngang cảnh đang chạy.
     if (hang.length > 0 || dangDien) hang.push({ m, batDau: nay, hanDen, khoaDen });
-    else dat({ phong: m.phong, van: m.van, hanDen, khoaDen });
+    else dat({ phong: m.phong, van: m.van, tran: m.tran, hanDen, khoaDen });
     if (tt.phong) dat({ phong: { ...tt.phong, daBoQua: m.phong.daBoQua, thanhVien: m.phong.thanhVien }, khoaDen: Math.min(tt.khoaDen, khoaDen) });
     return;
   }
@@ -289,7 +291,7 @@ async function dien(): Promise<void> {
       // Hết cảnh là thành oan hồn ngay, không ngồi lại bàn thêm một nhịp chờ các sự kiện sau.
       if (sk.k === 'chet' && tt.van) dat({ van: { ...tt.van, nguoi: tt.van.nguoi.map((n) => (n.id === sk.nguoi ? { ...n, soLa: 0, song: false } : n)) } });
     }
-    dat({ canh: null, van: m.van, phong: m.phong, hanDen, khoaDen });
+    dat({ canh: null, van: m.van, tran: m.tran, phong: m.phong, hanDen, khoaDen });
   }
   dangDien = false;
 }

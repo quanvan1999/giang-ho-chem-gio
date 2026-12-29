@@ -1,23 +1,25 @@
 /** Đạo diễn: đặt nhân vật, máy quay và diễn từng sự kiện của ván trên một sân khấu duy nhất. */
 import * as THREE from 'three';
+import { O_BAN_TRA } from '../../luat/giao-thuc.ts';
 import { tenMau, type Gioi, type Phai, type SuKien } from '../../luat/kieu.ts';
 import { HOI_HOP_MS, LANG_MS, NHAP_TIEC_MS, RA_MAT_MOI_NGUOI_MS } from '../../luat/nhip.ts';
 import { imLang, rung, tieng } from '../am-thanh.ts';
 import { dangKy, dangLam, khiCoCanh, lay, type TrangThai, baoKhong3D } from '../kho.ts';
 import { bong, nhan } from '../nhan.ts';
 import { dungCanh, HANG, MAT_BAN, R_GHE, R_NGOI, SAN, type CanhVat } from './canh-vat.ts';
+import type { DoNghe, Khuon, SanNgoai } from './do-nghe.ts';
 import { HieuUng } from './hat.ts';
 import { hopVien, napMau, type Mau } from './mau.ts';
 import { NhanVat } from './nhan-vat.ts';
+import { SanBong } from './san-bong.ts';
+import { SanDai } from './san-dai.ts';
+import { dangCanhNo, TroBan } from './tro-ban.ts';
 import { em, LichDien, type Em } from './nhip-dien.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const FOV = 34;
 /** Người cao nhất kể cả mũ, thêm chút hở trên dưới. */
 const CAO_CA_NGUOI = 1.6;
-
-/** Một khuôn hình: nhìn vào đâu, từ hướng nào, phải lọt bao nhiêu mét ngang và dọc. */
-interface Khuon { nhin: THREE.Vector3; huong: THREE.Vector3; rong: number; cao: number; lech?: [number, number] }
 
 export function batDauSanKhau(canvas: HTMLCanvasElement): () => void {
   let dung = false;
@@ -73,6 +75,10 @@ export class SanKhau {
   private readonly doCo = new ResizeObserver(() => this.chinhCo());
   private khuon: Khuon = { nhin: V(0, 0.8, 0), huong: V(0, 0.5, 1), rong: 5, cao: 3 };
   private readonly mat = { o: V(0, 3, 9), nhin: V(0, 0.8, 0), lx: 0, ly: 0 };
+  private readonly sanNgoai: Record<'bong' | 'dai', SanNgoai>;
+  /** Sân đang diễn ngoài bàn trà; null là đang ở bàn trà, phòng chờ hay ra mắt. */
+  private ngoai: SanNgoai | null = null;
+  private readonly troBan: TroBan;
   private rungMay = 0;
   private giaiDoan = '';
   private coCanh = false;
@@ -108,6 +114,29 @@ export class SanKhau {
     this.chop.renderOrder = 99;
     this.may.add(this.chop);
     this.canh.add(this.vat.nhom, this.vat.anh, this.hu.nhom, this.laUp, this.trang, this.may);
+    const doNghe: DoNghe = {
+      canh: this.canh, lich: this.lich, hu: this.hu,
+      nguoi: (id) => this.vai.get(id)?.nv,
+      quay: (k, dai, tre, e) => this.quay(k, dai, { nhom: 'may', ...(tre && { tre }), ...(e && { em: e }) }),
+      lac: (luc) => this.lac(luc),
+      doc: () => this.doc,
+      thap: () => this.thap,
+    };
+    this.sanNgoai = { bong: new SanBong(doNghe), dai: new SanDai(doNghe) };
+    for (const san of Object.values(this.sanNgoai)) san.hien(false);
+    this.troBan = new TroBan({
+      ...doNghe,
+      ghe: (id) => this.vai.get(id)?.ghe ?? TAM,
+      khuonBan: () => this.khuonBan(),
+      veBan: (dai) => this.veBan(dai),
+      can: (id, dai, tre, rong) => {
+        const v = this.vai.get(id);
+        if (!v) return;
+        this.coCan = true;
+        this.goc(() => this.can(v, rong, 2.1), dai, tre, [v]);
+      },
+      dien: (sk, tt) => this.dien(sk, tt),
+    });
     this.doCo.observe(canvas);
     this.chinhCo();
     this.ve.setAnimationLoop(() => this.khungHinh());
@@ -126,7 +155,8 @@ export class SanKhau {
     if (!this.coCanh && this.giaiDoan !== 'ra_mat') {
       // Khuôn tính theo cỡ cửa sổ, nên kéo cửa sổ hay xoay máy là phải tính lại.
       if (this.giaiDoan === 'cho') this.khuon = this.khuonCho();
-      if (this.giaiDoan === 'choi') this.khuon = this.khuonBan();
+      if (this.ngoai) this.khuon = this.ngoai.khuon();
+      else if (this.giaiDoan === 'choi') this.khuon = this.khuonBan();
       this.lich.huy('may-chay');
       const v = this.tinhKhuon(this.khuon);
       this.datMat(v, v, 1);
@@ -153,9 +183,10 @@ export class SanKhau {
     this.mat.ly = tu.ly + (den.ly - tu.ly) * t;
   }
   /** Đưa máy tới khuôn hình mới. dai = 0 là cắt thẳng. */
-  private quay(k: Khuon, dai: number, o: { nhom?: string; tre?: number; em?: Em; vong?: number } = {}): void {
+  private quay(khuon: Khuon | (() => Khuon), dai: number, o: { nhom?: string; tre?: number; em?: Em; vong?: number } = {}): void {
     this.lich.sau(o.nhom ?? 'may', o.tre ?? 0, () => {
       this.lich.huy('may-chay');
+      const k = typeof khuon === 'function' ? khuon() : khuon;
       this.khuon = k;
       const den = this.tinhKhuon(k);
       if (dai === 0 || this.itDong.matches) {
@@ -196,7 +227,8 @@ export class SanKhau {
     this.duoiGio();
     this.toi = tt.toi;
     const { giaiDoan, thanhVien } = tt.phong;
-    const idTrongVan = tt.van && giaiDoan !== 'cho' ? tt.van.nguoi.map((n) => n.id) : thanhVien.map((t) => t.id);
+    const choi = giaiDoan !== 'cho' && O_BAN_TRA[tt.phong.cheDo] ? banDangChoi(tt) : null;
+    const idTrongVan = choi?.ids ?? thanhVien.map((t) => t.id);
     const ds = idTrongVan.map((id) => thanhVien.find((t) => t.id === id)).filter((t) => t !== undefined);
     const iToi = Math.max(0, ds.findIndex((t) => t.id === tt.toi));
 
@@ -222,12 +254,27 @@ export class SanKhau {
         v!.nv.goc.rotation.y = 0;
         if (moi && t.id === tt.toi) v!.nv.dien('ra_mat');
       }
-      const song = tt.van && giaiDoan !== 'cho' ? (tt.van.nguoi.find((n) => n.id === t.id)?.song ?? true) : true;
+      const song = choi?.song(t.id) ?? true;
       if (song !== v!.song) {
         v!.song = song;
         v!.nv.hon(!song);
       }
     });
+    const oSan = giaiDoan !== 'cho' && giaiDoan !== 'ra_mat';
+    const { cheDo } = tt.phong;
+    const ngoai = oSan && (cheDo === 'bong' || cheDo === 'dai') ? this.sanNgoai[cheDo] : null;
+    if (ngoai !== this.ngoai) {
+      this.ngoai?.hien(false);
+      this.ngoai = ngoai;
+      ngoai?.hien(true);
+    }
+    this.vat.bay(ngoai ? 'san' : oSan && cheDo !== 'bai' ? 'tro' : 'bai');
+    if (ngoai) {
+      this.giaiDoan = giaiDoan;
+      this.vat.den.visible = false;
+      this.luot = '';
+      return ngoai.capNhat(tt);
+    }
     this.vat.ghe.forEach((g, i) => {
       const v = this.vai.get(ds[i]?.id ?? '');
       if (!v || giaiDoan === 'cho') g.visible = !!v; // trong ván thì veGhe quyết định
@@ -238,22 +285,41 @@ export class SanKhau {
     });
     this.vat.chen.forEach((c, i) => {
       const v = this.vai.get(ds[i]?.id ?? '');
-      c.visible = !!v;
+      c.visible = !!v && !(oSan && cheDo !== 'bai');
       if (v) c.position.copy(v.ghe).setLength(0.5).setY(MAT_BAN);
     });
 
     const doiGiaiDoan = giaiDoan !== this.giaiDoan;
-    const hetCanh = this.coCanh && !tt.canh;
-    this.coCanh = !!tt.canh;
+    const coCanh = !!tt.canh || dangCanhNo(tt);
+    const hetCanh = this.coCanh && !coCanh;
+    this.coCanh = coCanh;
     this.giaiDoan = giaiDoan;
     if (doiGiaiDoan && !(giaiDoan === 'het' && this.dangMung)) this.vaoGiaiDoan(tt);
     else if (giaiDoan === 'cho') this.quay(this.khuonCho(), 0.6);
     if (hetCanh && giaiDoan === 'choi') this.donCanh(tt);
-    if (giaiDoan === 'het' && !tt.canh && tt.van?.pha.k === 'het' && (doiGiaiDoan || hetCanh) && !this.dangMung) this.mungThang(tt.van.pha.thang);
+    const thang = choi?.thang;
+    if (giaiDoan === 'het' && !tt.canh && thang && (doiGiaiDoan || hetCanh) && !this.dangMung) this.mungThang(thang);
     this.datDen(tt);
-    const cho = giaiDoan === 'choi' && !tt.canh && tt.van?.pha.k === 'cho_boc';
+    const cho = giaiDoan === 'choi' && !tt.canh && (tt.van?.pha.k === 'cho_boc' || (tt.tran?.tro === 'gian' && tt.tran.pha.k === 'bau'));
     if (cho !== this.choBoc) (this.choBoc = cho, this.choTu = this.gio, this.nhipLiec = -1);
-    this.luot = giaiDoan === 'choi' && tt.van?.pha.k !== 'het' ? dangLam(tt) : '';
+    this.luot = giaiDoan === 'choi' ? (choi?.luot ?? '') : '';
+    if (giaiDoan === 'choi' && tt.tran) {
+      // Vừa cận mặt ai đó thì trả lại ghế, rồi mới sang bước kế.
+      const buoc = tt.tran.pha.k;
+      if (buoc !== this.buocTro && this.coCan && !coCanh) this.donCan();
+      this.buocTro = buoc;
+      this.troBan.capNhat(tt);
+    } else this.troBan.tat();
+  }
+  private buocTro = '';
+  /** Đã ẩn hiện người để quay cận mặt, cần dọn lại. */
+  private coCan = false;
+  private donCan(): void {
+    this.coCan = false;
+    this.lich.huy('canh');
+    this.lich.huy('may');
+    this.veGhe(false);
+    this.veBan(0.7);
   }
   private choBoc = false;
   private choTu = 0;
@@ -298,8 +364,9 @@ export class SanKhau {
   }
 
   private datDen(tt: TrangThai): void {
-    const v = tt.van && tt.phong?.giaiDoan === 'choi' && tt.van.pha.k !== 'het' ? this.vai.get(dangLam(tt)) : undefined;
-    this.vat.den.visible = !!v && v.song && dangLam(tt) !== tt.toi; // lượt mình thì tay bài sáng lên, khỏi cần vòng
+    const luot = tt.phong?.giaiDoan === 'choi' ? (banDangChoi(tt)?.luot ?? '') : '';
+    const v = this.vai.get(luot);
+    this.vat.den.visible = !!v && v.song && luot !== tt.toi; // lượt mình thì tay bài sáng lên, khỏi cần vòng
     if (v) this.vat.den.position.copy(v.ghe).setLength(R_GHE).setY(0.012);
   }
 
@@ -341,7 +408,8 @@ export class SanKhau {
   private raMat(tt: TrangThai): void {
     const tv = tt.phong!.thanhVien;
     const R = RA_MAT_MOI_NGUOI_MS / 1000;
-    const tong = tv.length * R + NHAP_TIEC_MS / 1000;
+    const nhapTiec = O_BAN_TRA[tt.phong!.cheDo] ? NHAP_TIEC_MS / 1000 : 0;
+    const tong = tv.length * R + nhapTiec;
     const da = tong - Math.max(0, ((tt.hanDen ?? 0) - performance.now()) / 1000);
     tv.forEach((t, i) => {
       const v = this.vai.get(t.id);
@@ -374,6 +442,7 @@ export class SanKhau {
       const cu = this.vai.get(tv[i - 1]?.id ?? '');
       if (cu) this.lich.sau('canh', tre + 0.45, () => (cu.nv.goc.visible = false));
     });
+    if (nhapTiec === 0) return;
     // Máy lia sang bàn trà, các đại hiệp tung mình khinh công theo sau, không cắt cảnh.
     const T = tv.length * R - da;
     const k = this.khuonBan();
@@ -491,6 +560,7 @@ export class SanKhau {
   }
 
   private donCanh(tt: TrangThai): void {
+    this.coCan = false;
     const nang = this.canhNang;
     this.canhNang = false;
     this.lich.huy('canh');
@@ -1096,7 +1166,7 @@ export class SanKhau {
         this.lich.buoc(dt);
         this.hu.buoc(dt);
         this.rungMay *= Math.exp(-7 * dt);
-        this.liecNhau();
+        if (!this.ngoai) this.liecNhau();
         for (const v of this.vai.values()) v.nv.capNhat(dt);
         this.bong?.capNhat(dt);
         for (let i = 0; i < this.nayChen.length; i++) this.nayChen[i] = Math.max(0, this.nayChen[i]! - dt * 2.4);
@@ -1164,16 +1234,18 @@ export class SanKhau {
   private datNhan(): void {
     const c = this.ve.domElement;
     const [W, H] = [c.clientWidth, c.clientHeight];
-    const tranTren = H < 520 && !this.doc ? 44 : 62;
     // Dòng trạng thái mọc lên từ đáy cố định, dài nhất hai hàng chữ: bảng tên treo dưới ghế phải dừng ở trên đó.
     const tt = document.querySelector<HTMLElement>('.trang-thai');
-    const tran = tt ? tt.offsetTop + tt.offsetHeight - CAO_TRANG_THAI : H;
-    const o: { el: HTMLElement; dau: number; x: number; y: number; w: number; h: number }[] = [];
+    const day = document.querySelector<HTMLElement>('.day-man');
+    // Màn ngang hẹp không đủ chỗ xếp bảng tên giữa hai cụm nút góc: treo hẳn xuống dưới hàng nút.
+    const tranTren = H < 520 && !this.doc ? (day && W < 760 ? 58 : 44) : 62;
+    const tran = day ? day.offsetTop - 4 : tt ? tt.offsetTop + tt.offsetHeight - CAO_TRANG_THAI : H;
+    const o: { el: HTMLElement; duoi: boolean; dau: number; x: number; y: number; w: number; h: number }[] = [];
     for (const [id, el] of nhan) {
       const v = this.vai.get(id);
       if (!v) continue;
       // Màn dọc: hai người ngồi gần máy treo bảng dưới ghế, khỏi che mặt người ngồi sau.
-      const duoi = this.doc && this.vai.size > 3 && v.ghe.z > -0.05;
+      const duoi = this.ngoai ? this.ngoai.nhanDuoi?.(id) === true : this.doc && this.vai.size > 3 && v.ghe.z > -0.05;
       el.toggleAttribute('data-duoi', duoi);
       if (duoi) this.tam.copy(v.nv.goc.position).setY(-0.02);
       else v.nv.dinhDau(this.tam);
@@ -1182,9 +1254,13 @@ export class SanKhau {
       const cao = ((1 - this.tam.y) / 2) * H;
       const y = duoi ? Math.min(cao, tran - h) : cao - h;
       const dau = ((this.tam.x + 1) / 2) * W;
-      o.push({ el, dau, x: dau - w / 2, y: Math.max(tranTren, y), w, h });
+      o.push({ el, duoi, dau, x: dau - w / 2, y: Math.max(tranTren, y), w, h });
     }
+    // Bảng bên dưới cao gần chạm nóc thì không còn chỗ treo: giấu đi, tên ai đã có sẵn trong bảng đó.
+    const chat = day !== null && o.some((b) => !b.duoi && b.y + b.h > tran + 4);
+    for (const b of o) b.el.toggleAttribute('data-khuat', chat || (day !== null && b.duoi && tran < tranTren + 2 * b.h));
     // Đẩy các bảng chồng nhau ra hai bên, rồi kéo cả dãy vào trong màn.
+    for (let i = o.length - 1; i >= 0; i--) if (o[i]!.el.hasAttribute('data-khuat')) o.splice(i, 1);
     o.sort((a, b) => a.x - b.x);
     const cham = (a: (typeof o)[number], b: (typeof o)[number]) => Math.abs(a.y - b.y) < Math.max(a.h, b.h) + 2;
     const HO = 6;
@@ -1229,6 +1305,22 @@ export class SanKhau {
     });
     this.ve.dispose();
   }
+}
+
+/** Ai ngồi quanh bàn trà, còn sống không, tới lượt ai, ai thắng: giống nhau cho đánh bài, lắc chén và nội gián. */
+function banDangChoi(tt: TrangThai): { ids: string[]; song(id: string): boolean; luot: string; thang: string | undefined } | null {
+  const { van, tran } = tt;
+  if (van) return { ids: van.nguoi.map((n) => n.id), song: (id) => van.nguoi.find((n) => n.id === id)?.song ?? true, luot: van.pha.k === 'het' ? '' : dangLam(tt), thang: van.pha.k === 'het' ? van.pha.thang : undefined };
+  if (tran?.tro !== 'chen' && tran?.tro !== 'gian') return null;
+  const thang = tran.pha.k === 'het' ? tran.pha.thang[0] : undefined;
+  const ids = tran.nguoi.map((n) => n.id);
+  if (tran.tro === 'gian') {
+    const { pha } = tran;
+    return { ids, song: (id) => tran.nguoi.find((n) => n.id === id)?.con ?? true, luot: pha.k === 'ta' ? pha.ai : pha.k === 'doan' ? pha.gian : '', thang };
+  }
+  const { pha } = tran;
+  const conXuc = (id: string) => tran.nguoi.some((n) => n.id === id && n.so > 0) || (pha.k === 'loai' && pha.nguoi === id);
+  return { ids, song: conXuc, luot: pha.k === 'ho' ? tran.luot : '', thang };
 }
 
 /** Xoay từ góc a sang b theo đường ngắn nhất. */

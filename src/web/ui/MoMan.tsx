@@ -6,7 +6,7 @@ import { DauMay, NguoiGiay, useSau } from './chung.tsx';
 import { MinhHoa } from './LaBai.tsx';
 
 /** `cho`: nút vừa hiện ra đúng chỗ nút của màn trước, chờ một nhịp để cú chạm đúp không bỏ qua luôn màn này. */
-function BoQua({ chu, cho = 0 }: { chu: string; cho?: number }) {
+export function BoQua({ chu, cho = 0 }: { chu: string; cho?: number }) {
   const san = useSau(cho);
   const { phong, toi } = useKho();
   const can = phong!.thanhVien.filter((t) => !t.may && t.ketNoi);

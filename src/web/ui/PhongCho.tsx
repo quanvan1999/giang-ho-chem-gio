@@ -5,6 +5,7 @@ import { tieng } from '../am-thanh.ts';
 import { baoKhoangCho, baoLoi, gui, luuHoSo, useKho, linkMoi } from '../kho.ts';
 import { PHAI_TT } from '../noi-dung.ts';
 import { BieuTuong, DaiDien, DauMay, NguoiGiay } from './chung.tsx';
+import { ChonTro } from './Tro.tsx';
 
 export function PhongCho() {
   const { phong, toi, noi } = useKho();
@@ -88,9 +89,12 @@ export function PhongCho() {
           ))}
           {chu && tv.length < 5 && <li><button className="them" aria-label="Thêm người máy" onClick={() => (tieng.cham(), gui({ t: 'them_may' }))}><i>+</i><span>Thêm máy</span></button></li>}
         </ul>
+        <div className="hang-ban">
+        <ChonTro nay={phong!.cheDo} duoc={chu} />
         {chu
           ? <button className="ban-kin" role="switch" aria-checked={phong!.kin} onClick={() => (tieng.cham(), gui({ t: 'dat_kin', kin: !phong!.kin }))}><BieuTuong ten="khoa" /><span><b>Bàn kín</b> <small>{phong!.kin ? 'có link mới vào được' : 'đang tắt, ai cũng vào'}</small></span><i /></button>
           : phong!.kin && <p className="ban-kin"><BieuTuong ten="khoa" /><span><b>Bàn kín</b> <small>có link mới vào được</small></span></p>}
+        </div>
       </section>
       <section ref={sua} className="the-giay sua" aria-label="Đại hiệp của bạn">
         <div className="chon-phai" role="radiogroup" aria-label="Môn phái">
@@ -121,7 +125,7 @@ export function PhongCho() {
         {chu
           ? <div className="hang khai">
               {tv.length < 5 && <button className={`nut moi${coMat < 3 ? ' chinh' : ''}`} onClick={() => void moi()}><BieuTuong ten="moi" />{coMat < 3 ? <span>Mời bạn bè <small>cần thêm {3 - coMat} người</small></span> : 'Mời thêm'}</button>}
-              {coMat >= 3 && <button className="nut chinh" onClick={() => gui({ t: 'bat_dau' })}>Khai trận</button>}
+              {coMat >= 3 && <button className="nut chinh" data-uu-tien onClick={() => gui({ t: 'bat_dau' })}>Khai trận</button>}
             </div>
           : <p className="cho-chu">Đợi {tv.find((t) => t.id === phong!.chuPhong)?.ten} khai trận…</p>}
       </section>
@@ -129,7 +133,7 @@ export function PhongCho() {
         <div className="hoi-roi" role="alertdialog" aria-label={`Mời ${moiRa.ten} ra khỏi bàn?`}>
           <div className="the-giay">
             <p>Mời <b>{moiRa.ten}</b> ra khỏi bàn? Người này sẽ không vào lại bàn này được nữa.</p>
-            <div className="hang"><button className="nut" autoFocus onClick={() => datHoiMoiRa('')}>Thôi</button><button className="nut boc" onClick={() => gui({ t: 'moi_ra', id: moiRa.id })}>Mời ra</button></div>
+            <div className="hang"><button className="nut" autoFocus data-lui onClick={() => datHoiMoiRa('')}>Thôi</button><button className="nut boc" onClick={() => gui({ t: 'moi_ra', id: moiRa.id })}>Mời ra</button></div>
           </div>
         </div>
       )}
@@ -138,7 +142,7 @@ export function PhongCho() {
           <div className="the-giay">
             <p>Chép link này gửi cho bạn bè:</p>
             <input readOnly autoFocus value={linkMoi(phong!.ma)} onFocus={(e) => e.target.select()} aria-label="Link bàn" />
-            <button className="nut" onClick={() => datHienLink(false)}>Xong</button>
+            <button className="nut" data-lui onClick={() => datHienLink(false)}>Xong</button>
           </div>
         </div>
       )}

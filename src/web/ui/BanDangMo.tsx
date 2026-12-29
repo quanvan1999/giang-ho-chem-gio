@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BanMo } from '../../luat/giao-thuc.ts';
 import { taiDsBan } from '../kho.ts';
+import { TRO_TT } from '../noi-dung.ts';
 import { DaiDien } from './chung.tsx';
 
 const XEM_LAI_MS = 4000;
@@ -43,7 +44,7 @@ export function BanDangMo({ khoa, vao }: { khoa: boolean; vao: (ma: string) => v
           <ul>
             {ds.map((b) => (
               <li key={b.ma}>
-                <p><b>{b.chu}</b><small>{b.nguoi.length}/5 {b.nguoi.some((n) => n.may) ? `· ${b.nguoi.filter((n) => n.may).length} máy` : 'người'}</small></p>
+                <p><b>{b.chu}</b><small>{b.nguoi.length}/5 {b.nguoi.some((n) => n.may) ? `· ${b.nguoi.filter((n) => n.may).length} máy` : 'người'} · {TRO_TT[b.cheDo].gon}</small></p>
                 <span className="mat-ban" aria-hidden>{b.nguoi.map((n, i) => <DaiDien key={i} ai={n} />)}</span>
                 {b.tinhTrang === 'moi'
                   ? <button className="nut" disabled={khoa} onClick={() => vao(b.ma)} aria-label={`Vào bàn của ${b.chu}`}>Vào</button>

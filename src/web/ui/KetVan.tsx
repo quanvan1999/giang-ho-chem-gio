@@ -27,7 +27,7 @@ export function KetVan() {
           ))}
         </ul>
         {moiDen.length > 0 && <p className="moi-den">Chờ vào ván sau: <b>{moiDen.map((t) => (t.id === toi ? 'bạn' : t.ten)).join(', ')}</b></p>}
-        {chu ? <div className="hang"><button className="nut" onClick={() => gui({ t: 've_phong' })}>Về phòng chờ</button><button className="nut chinh" onClick={() => gui({ t: 'choi_lai' })}>Phục thù</button></div> : <p className="cho-chu">Đợi chủ bàn mở ván phục thù…</p>}
+        {chu ? <div className="hang"><button className="nut" onClick={() => gui({ t: 've_phong' })}>Về phòng chờ</button><button className="nut chinh" data-uu-tien onClick={() => gui({ t: 'choi_lai' })}>Phục thù</button></div> : <p className="cho-chu">Đợi chủ bàn mở ván phục thù…</p>}
       </section>
     </div>
   );

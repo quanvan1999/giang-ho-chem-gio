@@ -12,6 +12,42 @@ export const RA_MAT_MOI_NGUOI_MS = 3600;
 export const NHAP_TIEC_MS = 5800;
 export const LUAT_MS = 44_000;
 
+// Luân lưu
+export const LUAT_BONG_MS = 24_000;
+export const HO_MS = 15_000;
+export const CHON_MS = 8000;
+/** Chân chạm bóng, rồi bóng tới khung thành, tính từ lúc bắt đầu diễn. */
+export const CHAM_BONG_MS = 1500;
+export const BONG_BAY_MS = 520;
+export const SUT_MS = 7000;
+
+// Lắc chén
+export const CHEN_LUAT_MS = 26_000;
+export const CHEN_LAC_MS = 1900;
+export const CHEN_HO_MS = 25_000;
+/** Lật chén, đếm từng con, rồi mới phán ai sai. */
+export const CHEN_MO_MS = 7000;
+export const CHEN_DEM_MS = 2600;
+
+// Nội gián
+export const GIAN_LUAT_MS = 28_000;
+export const TA_MS = 35_000;
+export const BAU_MS = 25_000;
+export const LO_MS = 5500;
+export const DOAN_MS = 15_000;
+export const KET_HIEP_MS = 8500;
+
+// Lôi đài
+export const DAI_LUAT_MS = 28_000;
+export const DAI_CHON_MS = 14_000;
+/** Mọi người lộ thế, rồi từng đòn một, rồi người gục văng khỏi đài. */
+export const DAI_LO_MS = 1100;
+export const DON_MS = 1500;
+/** Trong một đòn, chân chạm người ở mốc này. */
+export const DON_CHAM_MS = 640;
+export const DAI_LOAI_MS = 1900;
+export const daiDienMs = (soDon: number, coLoai: boolean) => DAI_LO_MS + soDon * DON_MS + (coLoai ? DAI_LOAI_MS : 0) + 700;
+
 /** Cảnh chết dài theo dàn cảnh: đấu kiếm có rượt đuổi, hội đồng có cú đá bay ra sân. */
 export const CHET_MS: Record<KieuChet, number> = { tau_hoa: 6000, hoa_khi: 6700, hoi_dong: 7300, dau_kiem: 9700 };
 

@@ -1,5 +1,5 @@
 /** Trò chuyện trong bàn. Tin chỉ nằm trong bộ nhớ của tab này: rời bàn hay tải lại trang là hết. */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { CHAT_TOI_DA } from '../../luat/giao-thuc.ts';
 import { BONG_MS, baoLoi, gui, useKho, type TinChat } from '../kho.ts';
 import { ganBong } from '../nhan.ts';
@@ -15,7 +15,7 @@ export function NutChat({ mo, bam }: { mo: boolean; bam: () => void }) {
   if (mo && doc !== cuoi) datDoc(cuoi);
   const moi = mo ? 0 : chat.filter((t) => t.so > doc && t.ai !== toi).length;
   return (
-    <button className="nut-tron nut-chat" onClick={bam} aria-expanded={mo} aria-label={`Trò chuyện${moi ? `, ${moi} tin mới` : ''}`}>
+    <button className="nut-tron nut-chat" data-nut="chat" onClick={bam} aria-expanded={mo} aria-label={`Trò chuyện${moi ? `, ${moi} tin mới` : ''}`}>
       <BieuTuong ten={mo ? 'dong' : 'chat'} />
       {moi > 0 && <b key={moi} aria-hidden>{moi > 9 ? '9+' : moi}</b>}
     </button>
@@ -42,11 +42,6 @@ export function KhungChat({ dong }: { dong: () => void }) {
   useLayoutEffect(() => {
     ds.current!.scrollTo({ top: ds.current!.scrollHeight });
   }, [cuoi]);
-  useEffect(() => {
-    const phim = (e: KeyboardEvent) => e.key === 'Escape' && dong();
-    window.addEventListener('keydown', phim);
-    return () => window.removeEventListener('keydown', phim);
-  }, [dong]);
   const noi = (cau: string) => {
     if (gui({ t: 'chat', chu: cau })) return true;
     baoLoi('Đang mất mạng, chưa gửi được.');
@@ -62,7 +57,7 @@ export function KhungChat({ dong }: { dong: () => void }) {
         {chat.length === 0 && <li className="trong">Chưa ai nói gì. Rời bàn là xóa hết, cứ tự nhiên.</li>}
         {chat.map((t) => <li key={t.so} className={t.ai === toi ? 'minh' : ''} style={mau(t)}><b>{t.ai === toi ? 'Bạn' : t.ten}</b> {t.chu}</li>)}
       </ul>
-      <div className="cau-nhanh">{CAU_NHANH[phong!.giaiDoan === 'choi' ? 'choi' : 'nghi'].map((c) => <button key={c} onClick={() => noi(c) && dong()}>{c}</button>)}</div>
+      <div className="cau-nhanh">{CAU_NHANH[phong!.giaiDoan !== 'choi' ? 'nghi' : phong!.cheDo].map((c) => <button key={c} onClick={() => noi(c) && dong()}>{c}</button>)}</div>
       <form onSubmit={gui_}>
         <input value={chu} onChange={(e) => datChu(e.target.value)} maxLength={CHAT_TOI_DA} placeholder="Nói gì đi" aria-label="Lời muốn nói" enterKeyHint="send" autoComplete="off" autoFocus={matchMedia('(pointer: fine)').matches} />
         <button className="nut" disabled={!chu.trim()}>Gửi</button>
@@ -73,10 +68,16 @@ export function KhungChat({ dong }: { dong: () => void }) {
 
 /** Lời vừa nói: bay trên đầu người đó khi đang ngồi quanh bàn, còn lại thì hiện ở góc trái. */
 export function BongChat({ dangMo }: { dangMo: boolean }) {
-  const { chat, toi, van, phong, canh, khong3D, khoangCho } = useKho();
+  const { chat, toi, van, tran, phong, canh, khong3D, khoangCho } = useKho();
   const canCanh = canh?.sk.k === 'boc' || canh?.sk.k === 'chet' || canh?.sk.k === 'het';
   const quanhBan = phong!.giaiDoan === 'choi' && van && !canCanh && !khong3D;
-  const trenDau = (id: string) => Boolean(quanhBan && id !== toi && van.nguoi.find((n) => n.id === id)?.song);
+  const trenDau = (id: string) => {
+    if (tran) {
+      if (khong3D || phong!.giaiDoan !== 'choi' || !['chon', 'ho', 'ta', 'bau', 'lac'].includes(tran.pha.k)) return false;
+      return tran.tro === 'bong' ? tran.pha.k === 'chon' && (id === tran.sut || id === tran.bat) : id !== toi && tran.nguoi.some((n) => n.id === id && n.con);
+    }
+    return Boolean(quanhBan && id !== toi && van.nguoi.find((n) => n.id === id)?.song);
+  };
   // Mỗi người chỉ giữ câu mới nhất.
   const moi = chat.slice(-10).filter((t, i, ds) => !ds.slice(i + 1).some((s) => s.ai === t.ai));
   return (

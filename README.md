@@ -1,6 +1,6 @@
 # Giang Hồ Chém Gió
 
-Game bài kiếm hiệp hài hước trên web cho 3–5 người, mỗi ván 10–15 phút. Cả bọn luyện chung một cuốn bí kíp dỏm: chém gió để sống, bóc phốt để thắng.
+Game kiếm hiệp hài hước trên web cho 3–5 người, có năm trò. Trò chính là ván bài 10–15 phút, cả bọn luyện chung một cuốn bí kíp dỏm: chém gió để sống, bóc phốt để thắng.
 
 **[Chơi ngay](https://giang-ho-chem-gio.quan-van.workers.dev)**: mở bằng điện thoại hay máy tính đều được, không cần cài đặt hay đăng ký.
 
@@ -16,12 +16,32 @@ Game bài kiếm hiệp hài hước trên web cho 3–5 người, mỗi ván 10
 
 Đủ các chiêu và trường hợp khó: [Luật chơi](docs/luat-choi.md).
 
+### Bốn trò khác
+
+Chủ bàn đổi trò ở phòng chờ, cả bàn giữ nguyên nhân vật.
+
+- **Lắc Chén Nói Dóc** (5–10 phút): mỗi người giấu 3 viên xúc xắc, lần lượt hô cả bàn có ít nhất bao nhiêu con. Người sau phải hô cao hơn hoặc bóc phốt. Sai thì mất 1 viên, hết viên thì rời bàn.
+- **Nội Gián Trà Quán** (7–10 phút): ai cũng nhận một từ bí mật, riêng một người nhận từ gần giống. Mỗi người tả 2 câu rồi cả bàn bầu xem ai là nội gián.
+- **Lôi Đài Tỷ Võ** (3–5 phút): mỗi hiệp chọn kín vận công, đỡ, đánh hay tuyệt chiêu, rồi tất cả ra đòn cùng lúc. Người cuối cùng còn đứng thắng.
+- **Luân Lưu Chém Gió** (5–8 phút): người sút hô một hướng, rồi chọn kín hướng sút thật. Thủ môn chọn hướng bay, khán giả đoán lời hô thật hay xạo.
+
 ## Có gì trong game
 
 - Mở bàn rồi gửi link mời, hoặc vào một bàn đang mở. Bàn kín thì chỉ ai có link mới vào được.
 - Thiếu người thì thêm người máy.
 - Mười nhân vật 3D thuộc năm môn phái, có màn ra mắt riêng và bốn kiểu nổ.
 - Trò chuyện trong bàn, xem lại cẩm nang bất cứ lúc nào.
+- Chơi bằng cảm ứng, chuột, bàn phím hoặc tay cầm.
+
+| Việc | Bàn phím | Xbox | PlayStation |
+| --- | --- | --- | --- |
+| Di chuyển | Mũi tên | Cần trái, nút hướng | Cần trái, nút hướng |
+| Chọn | Enter | A | ✕ |
+| Lùi | Esc | B | ○ |
+| Trò chuyện | T | X | □ |
+| Cẩm nang | H | Y | △ |
+| Chọn nhanh | 1–9 | | |
+| Tắt tiếng | M | | |
 
 ## Chạy trên máy
 

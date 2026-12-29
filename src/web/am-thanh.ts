@@ -101,6 +101,13 @@ export const tieng = {
   sung: () => { gio(0.5, 5000, 200, { to: 1, loai: 'lowpass' }); not(160, 0.25, { den: 40, to: 0.9 }); },
   kiem: () => { gio(0.25, 3000, 9000, { to: 0.9, q: 2 }); not(2400, 0.7, { den: 2300, to: 0.24 }); not(3170, 0.6, { to: 0.17 }); },
   dam: () => { for (let i = 0; i < 9; i++) trong(i * 0.19 + Math.random() * 0.06, 0.45); },
+  dam1: () => { trong(0, 0.9); gio(0.12, 1400, 300, { to: 0.5 }); },
+  lacXuc: () => { for (let i = 0; i < 13; i++) { const tre = i * 0.085 + Math.random() * 0.03; not(1500 + Math.random() * 1300, 0.045, { loai: 'triangle', to: 0.2, tre }); gio(0.04, 3000, 5200, { to: 0.4, tre, q: 2 }); } },
+  dem: (n: number) => day(Math.min(9, 2 + n), 0, 0.26),
+  trong: () => { trong(0, 0.7); trong(0.22, 0.5); },
+  sut: () => { trong(0, 1); gio(0.35, 900, 3200, { to: 0.6, tre: 0.03 }); },
+  coi: () => { for (const [tre, dai] of [[0, 0.12], [0.18, 0.4]] as const) { not(2150, dai, { loai: 'square', to: 0.05, tre }); not(2230, dai, { loai: 'square', to: 0.04, tre }); } },
+  reo: () => { gio(1.8, 700, 1300, { to: 0.7, q: 0.7 }); gio(1.5, 1500, 2300, { to: 0.35, q: 1.5, tre: 0.08 }); },
   gio: () => gio(0.8, 400, 2600, { to: 1, q: 1.2 }),
   toiLuot: () => { day(5, 0, 0.18); day(8, 0.1, 0.2); },
   thang: () => { [2, 4, 5, 7, 9].forEach((c, i) => day(c, i * 0.12, 0.26)); trong(0.6, 0.8); },
@@ -140,4 +147,11 @@ export function nhacNen(muc: number): void {
   }, 150);
 }
 
-export const rung = (mau: number | number[]) => void (nghe() && navigator.vibrate?.(mau));
+/** Đang cầm tay cầm thì rung tay cầm; trả về false là không có, để rung điện thoại. */
+let rungTay: (ms: number) => boolean = () => false;
+export const noiRung = (f: (ms: number) => boolean) => void (rungTay = f);
+export function rung(mau: number | number[]): void {
+  if (!nghe()) return;
+  // Vừa tải lại trang mà chưa chạm gì thì trình duyệt không cho rung.
+  if (!rungTay([mau].flat().reduce((t, m) => t + m, 0)) && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(mau);
+}

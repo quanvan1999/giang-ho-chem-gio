@@ -1,6 +1,7 @@
 /** Đỉnh núi, sân ra mắt và bàn trà lấy từ san-khau.glb, thêm ánh sáng và các phần cử động. */
 import * as THREE from 'three';
 import { veMau, type Mau } from './mau.ts';
+import { SanBong } from './san-bong.ts';
 
 export const SAN = new THREE.Vector3(-6.2, 0, 0.35);
 export const MAT_BAN = 0.42;
@@ -8,6 +9,9 @@ export const R_NGOI = 0.925; // gốc nhân vật khi ngồi
 export const R_GHE = 1.08; // tâm ghế đẩu
 /** Hàng đứng lúc ra mắt, từ trái sang phải. */
 export const HANG = [-6.35, -5.15, -3.95, -2.92, -1.9].map((x, i) => new THREE.Vector3(x, 0, [0.55, 0, -0.12, -0.1, 0][i]!));
+
+/** Trên đỉnh núi đang bày gì: bàn trà với bài, bàn trà cho trò khác, hay dẹp bàn làm sân. */
+export type CachBay = 'bai' | 'tro' | 'san';
 
 export function dungCanh(mau: Mau) {
   const nhom = mau.san;
@@ -36,6 +40,11 @@ export function dungCanh(mau: Mau) {
   nhom.updateMatrixWorld(true);
   /** Cây, đá, cỏ: có thể lọt vào giữa máy quay và nhân vật. */
   const vatCan = ['thong_', 'da_', 'co_'].flatMap(lay).map((o) => ({ o, hop: new THREE.Box3().setFromObject(o).expandByScalar(0.2) }));
+  // Sân luân lưu nằm chồng lên bàn trà và mấy hòn đá, nên lúc đá bóng phải dẹp chúng đi.
+  const doBan = ['ban', 'bi_kip', 'chen_', 'chong_bai', 'dia_lac', 'ghe_'].flatMap(lay);
+  /** Đồ của ván bài: trò khác chơi trên bàn này thì cất đi cho trống. */
+  const doBai = ['bi_kip', 'chong_bai', 'dia_lac', 'chen_'].flatMap(lay);
+  let cachBay: CachBay = 'bai';
   const tia = new THREE.Ray();
   const cho = new THREE.Vector3();
   return {
@@ -52,12 +61,18 @@ export function dungCanh(mau: Mau) {
       nang.color.set('#fff3dc').lerp(new THREE.Color('#b9caff'), k);
       moi.intensity = 1.55 - 0.55 * k;
     },
+    bay(cach: CachBay) {
+      if (cach === cachBay) return;
+      cachBay = cach;
+      for (const o of doBan) o.visible = cach !== 'san';
+      if (cach === 'tro') for (const o of doBai) o.visible = false;
+    },
     /** Ẩn cảnh vật nằm giữa ống kính và chỗ đang nhìn, kể cả khi máy quay lùi hẳn vào trong tán cây. */
     choThoang(may: THREE.Vector3, nhin: THREE.Vector3) {
       const xa = may.distanceTo(nhin);
       tia.origin.copy(may);
       tia.direction.copy(nhin).sub(may).normalize();
-      for (const { o, hop } of vatCan) o.visible = !hop.containsPoint(may) && !((tia.intersectBox(hop, cho)?.distanceTo(may) ?? Infinity) < xa - 0.6);
+      for (const { o, hop } of vatCan) o.visible = !(cachBay === 'san' && hop.intersectsBox(SanBong.vung)) && !hop.containsPoint(may) && !((tia.intersectBox(hop, cho)?.distanceTo(may) ?? Infinity) < xa - 0.6);
     },
     buoc(t: number) {
       if (may) may.position.x = Math.sin(t * 0.05) * 0.9;

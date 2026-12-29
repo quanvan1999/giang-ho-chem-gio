@@ -1,7 +1,8 @@
 /** Một phòng chơi: thành viên, giai đoạn, đồng hồ. Không biết gì về WebSocket. */
 import { randomBytes, randomInt } from 'node:crypto';
 import { botNghi } from '../luat/bot.ts';
-import { docChat, type BanMo, type GiaiDoan, type HoSo, type LenMayChu, type PhongNhin, type ThanhVien, type XuongWeb } from '../luat/giao-thuc.ts';
+import { moTran, TRO, type Tran } from '../luat/cac-tro.ts';
+import { CHE_DO, O_BAN_TRA, docChat, type BanMo, type CheDo, type GiaiDoan, type HoSo, type LenMayChu, type PhongNhin, type ThanhVien, type XuongWeb } from '../luat/giao-thuc.ts';
 import { PHAI, PHAI_CO_NU, type Gioi, type HanhDong, type LoaiLa, type SuKien, type Van } from '../luat/kieu.ts';
 import { CHO_BOC_MS, LUAT_MS, LUOT_MS, MAT_KET_NOI_MS, NHAP_TIEC_MS, NHET_MS, RA_MAT_MOI_NGUOI_MS, tongThoiLuong } from '../luat/nhip.ts';
 import { hanhDong, khongAiBoc, LoiLuat, nhinSuKien, nhinVan, roiVan, taoVan, type NgauNhien } from '../luat/van.ts';
@@ -33,9 +34,12 @@ export class Phong {
   readonly ma: string;
   nguoi: Nguoi[] = [];
   giaiDoan: GiaiDoan = 'cho';
+  /** Mỗi ván chỉ có một trong hai, tùy `cheDo`. */
   van: Van | null = null;
+  tran: Tran | null = null;
   trongTu: number | null = null; // lúc người thật cuối cùng mất kết nối
   private kin = false;
+  private cheDo: CheDo = 'bai';
   /** Thẻ của những người bị mời ra: cầm thẻ này thì không vào lại được. */
   private daMoiRa = new Set<string>();
   private daBoQua = new Set<string>();
@@ -106,8 +110,11 @@ export class Phong {
     if (!this.nguoi.some((x) => !x.may && x.ketNoi)) this.trongTu = Date.now();
     this.xetBoQua();
     this.datHanChot();
+    // Cả bàn đang chờ đúng người vừa rớt mạng thì chỉ chờ thêm một lát.
+    if (this.giaiDoan === 'choi' && this.tran?.nhip()?.cho === id) this.datHanTro(Math.min(MAT_KET_NOI_MS, this.hanChot! - Date.now()));
     this.phat([]);
     this.xetBoBoc();
+    this.xetChonDu();
   }
 
   roi(id: string): void {
@@ -116,8 +123,9 @@ export class Phong {
     if (n.donDep) clearTimeout(n.donDep);
     n.gui = null;
     n.ketNoi = false;
-    const dangChoi = this.van && this.giaiDoan !== 'cho' && this.giaiDoan !== 'het';
-    if (dangChoi) this.chay(() => roiVan(this.van!, id, this.rng));
+    const dangChoi = this.giaiDoan === 'choi';
+    if (dangChoi && this.tran) this.chayTro((t) => t.roi(id));
+    else if (dangChoi) this.chay(() => roiVan(this.van!, id, this.rng));
     else this.nguoi = this.nguoi.filter((x) => x.id !== id);
     if (!this.nguoi.some((x) => !x.may && x.ketNoi)) this.trongTu = Date.now();
     if ((this.giaiDoan === 'ra_mat' || this.giaiDoan === 'luat') && this.nguoi.length < TOI_THIEU) {
@@ -196,20 +204,28 @@ export class Phong {
         chiChuPhong();
         this.kin = m.kin === true;
         return this.phat([]);
+      case 'dat_che_do':
+        chiChuPhong();
+        if (this.giaiDoan !== 'cho') throw new LoiLuat('Chỉ đổi được ở phòng chờ.');
+        this.cheDo = CHE_DO.find((c) => c === m.cheDo) ?? this.cheDo;
+        return this.phat([]);
       case 'bat_dau':
         chiChuPhong();
         if (this.giaiDoan !== 'cho') return;
         if (this.nguoi.filter((x) => x.ketNoi).length < TOI_THIEU) throw new LoiLuat('Cần ít nhất 3 người đang có mặt.');
         for (const x of this.nguoi.filter((x) => !x.ketNoi)) this.roi(x.id);
-        return this.sangCanh('ra_mat', this.nguoi.length * RA_MAT_MOI_NGUOI_MS + NHAP_TIEC_MS);
+        return this.sangCanh('ra_mat', this.nguoi.length * RA_MAT_MOI_NGUOI_MS + (O_BAN_TRA[this.cheDo] ? NHAP_TIEC_MS : 0));
       case 'bo_qua_canh':
         this.daBoQua.add(id);
         this.phat([]);
         return this.xetBoQua();
       case 'hd':
-        if (this.giaiDoan !== 'choi') throw new LoiLuat('Ván chưa bắt đầu.');
+        if (this.giaiDoan !== 'choi' || !this.van) throw new LoiLuat('Ván chưa bắt đầu.');
         if (Date.now() < this.khoaDen) throw new LoiLuat('Khoan, để diễn xong đã.');
         return this.lam(id, m.hd);
+      case 'tro':
+        if (this.giaiDoan !== 'choi' || !this.tran) throw new LoiLuat('Trận chưa bắt đầu.');
+        return this.chayTro((t) => t.lam(id, m.hd));
       case 'choi_lai':
         chiChuPhong();
         if (this.giaiDoan !== 'het') return;
@@ -247,6 +263,7 @@ export class Phong {
     this.dungDongHo();
     this.giaiDoan = 'cho';
     this.van = null;
+    this.tran = null;
     this.nguoi = this.nguoi.filter((x) => x.ketNoi);
     this.phat([]);
   }
@@ -262,8 +279,9 @@ export class Phong {
   }
 
   private hetCanh(): void {
-    if (this.giaiDoan === 'ra_mat') this.sangCanh('luat', LUAT_MS);
+    if (this.giaiDoan === 'ra_mat') this.sangCanh('luat', this.cheDo === 'bai' ? LUAT_MS : TRO[this.cheDo].luatMs);
     else if (this.giaiDoan === 'luat') this.vaoVan();
+    else if (this.giaiDoan === 'choi' && this.tran) this.chayTro((t) => t.hetGio());
     else if (this.giaiDoan === 'choi' && Date.now() < this.khoaDen) {
       this.khoaDen = Date.now();
       this.datHanChot();
@@ -281,6 +299,12 @@ export class Phong {
   }
 
   private vaoVan(): void {
+    if (this.cheDo !== 'bai') {
+      this.dungDongHo();
+      this.giaiDoan = 'choi';
+      this.tran = moTran(this.cheDo, this.nguoi.map((n) => n.id), this.rng);
+      return this.sauTro();
+    }
     const { van, suKien } = taoVan(this.nguoi.map((n) => n.id), this.rng);
     this.dungDongHo();
     this.giaiDoan = 'choi';
@@ -348,6 +372,45 @@ export class Phong {
     else if (pha.k === 'ra_chieu') this.lam(van.luot, { k: 'luyen' });
   }
 
+  // ---- Các trò ngoài đánh bài ----
+
+  /** `viec` trả về false là không có gì thay đổi. */
+  private chayTro(viec: (t: Tran) => void | false): void {
+    const t = this.tran!;
+    const truoc = t.pha();
+    if (viec(t) === false) return;
+    // Có người chọn xong mà bước chưa đổi thì đồng hồ vẫn chạy tiếp như cũ.
+    if (t.pha() === truoc) this.phat([]);
+    else this.sauTro();
+    this.xetChonDu();
+  }
+
+  /** Vừa sang bước mới: đặt lại đồng hồ và gọi người máy. */
+  private sauTro(): void {
+    const t = this.tran!;
+    this.dungDongHo();
+    this.daBoQua.clear();
+    this.khoaDen = 0;
+    const nhip = t.nhip();
+    if (!nhip) this.giaiDoan = 'het';
+    else {
+      this.datHanTro(nhip.cho && !this.tim(nhip.cho)?.ketNoi ? Math.min(nhip.ms, MAT_KET_NOI_MS) : nhip.ms);
+      if (nhip.dien) this.khoaDen = this.hanChot!;
+    }
+    this.phat([]);
+    // Nước đi chỉ nghĩ ra lúc tới giờ, vì trong lúc chờ có thể có người bỏ về.
+    for (const n of this.nguoi) if (n.may) this.dongHoMay.push(this.hen(() => this.chayTro((x) => x.may(n.id) && undefined), 1200 + this.rng() * 2300));
+  }
+  private datHanTro(ms: number): void {
+    if (this.dongHo) clearTimeout(this.dongHo);
+    this.hanChot = Date.now() + ms;
+    this.dongHo = this.hen(() => this.chayTro((t) => t.hetGio()), ms);
+  }
+
+  private xetChonDu(): void {
+    if (this.giaiDoan === 'choi' && this.tran?.chonDu((id) => this.tim(id)?.ketNoi === true)) this.chayTro((t) => t.hetGio());
+  }
+
   // ---- Người máy ----
 
   private ghiNho(sk: SuKien[]): void {
@@ -391,6 +454,7 @@ export class Phong {
       giaiDoan: this.giaiDoan,
       chuPhong: this.chuPhong,
       kin: this.kin,
+      cheDo: this.cheDo,
       thanhVien: this.nguoi.map(({ id, ten, phai, gioi, dang, khauNgu, may, ketNoi }) => ({ id, ten, phai, gioi, dang, khauNgu, may, ketNoi })),
       daBoQua: [...this.daBoQua],
     };
@@ -403,6 +467,7 @@ export class Phong {
     return {
       ma: this.ma,
       chu: this.tim(this.chuPhong)!.ten,
+      cheDo: this.cheDo,
       nguoi: this.nguoi.map(({ phai, gioi, may }) => ({ phai, gioi, may })),
       tinhTrang: !nghi ? 'dang_choi' : this.conCho() ? 'moi' : 'du',
     };
@@ -416,6 +481,7 @@ export class Phong {
         t: 'cap_nhat',
         phong,
         van: this.van ? nhinVan(this.van, n.id) : null,
+        tran: this.tran?.nhin(n.id) ?? null,
         suKien: sk.map((s) => nhinSuKien(s, n.id)),
         khoaMs: Math.max(0, this.khoaDen - gio),
         hanMs: this.hanChot === null ? null : Math.max(0, this.hanChot - gio),
